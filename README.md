@@ -2,12 +2,18 @@
 
 > 為衝高分 800+ 的進階學生設計的多益學習 App 完整 UI 設計探索
 
-[![CI](https://github.com/USER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/USER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/jungcharlix/toeic-app/actions/workflows/ci.yml/badge.svg)](https://github.com/jungcharlix/toeic-app/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub Pages](https://img.shields.io/badge/demo-live-brightgreen)](https://USER.github.io/REPO/)
+[![GitHub Pages](https://img.shields.io/badge/demo-live-brightgreen)](https://jungcharlix.github.io/toeic-app/)
 
 <p align="center">
-  <em>Amber Warmth · Premium Dark · Candy Pop — 三套完整視覺風格並排比較</em>
+  <a href="https://jungcharlix.github.io/toeic-app/">
+    <img src="og-image.png" alt="TOEIC Hero · 多益學習 App 設計" width="900"/>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://jungcharlix.github.io/toeic-app/"><b>🚀 線上預覽 Live Demo</b></a>
 </p>
 
 ## ✨ 特色
@@ -43,15 +49,13 @@
 
 ## 🚀 線上預覽
 
-**Live demo:** https://USER.github.io/REPO/
-
-(把 `USER` / `REPO` 換成你的 GitHub 帳號與 repo 名稱)
+**Live demo:** https://jungcharlix.github.io/toeic-app/
 
 ## 📦 本地執行
 
 ```bash
-git clone https://github.com/USER/REPO.git
-cd REPO
+git clone https://github.com/jungcharlix/toeic-app.git
+cd toeic-app
 
 # 任選一種:
 open index.html                  # macOS
