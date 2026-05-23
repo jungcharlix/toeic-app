@@ -1,0 +1,14 @@
+{
+  "name": "toeic-hero-design",
+  "version": "1.0.0",
+  "description": "TOEIC Hero 多益學習 App — UI 設計探索",
+  "private": true,
+  "scripts": {
+    "lint": "node scripts/lint-jsx.mjs",
+    "serve": "npx --yes serve ."
+  },
+  "devDependencies": {
+    "@babel/core": "^7.24.0",
+    "@babel/preset-react": "^7.23.3"
+  }
+}

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>TOEIC Hero · 多益學習 App 設計</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  body { margin: 0; font-family: 'Noto Sans TC', 'PingFang TC', system-ui, sans-serif; }
+  * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  .phone-card { box-shadow: 0 30px 80px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.08); }
+  .phone-card-dark { box-shadow: 0 30px 80px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06); }
+  /* Hide arbitrary cursor on canvas's design root */
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- Frames + canvas -->
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+
+<!-- Shared widgets & data -->
+<script type="text/babel" src="common.jsx"></script>
+
+<!-- Three style variants -->
+<script type="text/babel" src="style-a.jsx"></script>
+<script type="text/babel" src="style-b.jsx"></script>
+<script type="text/babel" src="style-c.jsx"></script>
+
+<!-- Additional mock exam question types (Style A) -->
+<script type="text/babel" src="exam-screens.jsx"></script>
+<script type="text/babel" src="exam-screens-2.jsx"></script>
+<script type="text/babel" src="exam-screens-3.jsx"></script>
+
+<!-- Comprehensive answer-review screens -->
+<script type="text/babel" src="review-screens.jsx"></script>
+
+<!-- Diagnostic + prescription screens -->
+<script type="text/babel" src="diagnostic-screens.jsx"></script>
+
+<!-- In-app theme settings screen -->
+<script type="text/babel" src="theme-settings.jsx"></script>
+
+<!-- Tweaks panel (lets user filter which style variants show) -->
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<!-- Exam library + history -->
+<script type="text/babel" src="exam-library.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+  const W = 402, H = 874;
+
+  // Wrap each screen in a phone-shaped card. The screen itself contains its
+  // own status bar (IOSStatusBar) so the artboard just needs to be the right
+  // dimensions and rounded.
+  // Android phone wrapper: rectangular bezel + camera punch hole + gesture nav.
+  // Overlays an Android status bar on top of the screen's existing iOS status
+  // bar (the iOS one is hidden behind it). Hit-targets the same overall layout.
+  function AndroidPhone({ children }) {
+    return (
+      <div className="phone-card"
+        style={{ width: 412, height: 892, borderRadius: 22, overflow: 'hidden', position: 'relative',
+          background: '#FAF3E0', border: '8px solid rgba(116,119,117,0.5)', boxSizing: 'border-box' }}>
+        {/* Status bar overlay */}
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 62, zIndex: 100,
+          background: '#FAF3E0', display: 'flex', alignItems: 'flex-start' }}>
+          <AndroidStatusBar/>
+        </div>
+        {children}
+        {/* Gesture nav bar */}
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 24, zIndex: 200,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+          <div style={{ width: 108, height: 4, borderRadius: 2, background: 'rgba(0,0,0,0.5)' }}/>
+        </div>
+      </div>
+    );
+  }
+
+  function Phone({ dark, children }) {
+    return (
+      <div className={dark ? 'phone-card-dark' : 'phone-card'}
+        style={{ width: W, height: H, borderRadius: 48, overflow: 'hidden', position: 'relative',
+          background: dark ? '#0B0A14' : '#fff' }}>
+        {/* dynamic island */}
+        <div style={{ position: 'absolute', top: 11, left: '50%', transform: 'translateX(-50%)',
+          width: 126, height: 37, borderRadius: 24, background: '#000', zIndex: 100 }}/>
+        {children}
+        {/* home indicator */}
+        <div style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)',
+          width: 139, height: 5, borderRadius: 100, background: dark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.25)',
+          zIndex: 200, pointerEvents: 'none' }}/>
+      </div>
+    );
+  }
+
+  // Build a per-screen section with 3 style variants side-by-side
+  const screens = [
+    { id: 'dashboard', title: '首頁 / Dashboard', sub: '學習進度、目標、今日任務',
+      A: ADashboard, B: BDashboard, C: CDashboard },
+    { id: 'vocab', title: '每日單字練習',  sub: '抽卡式學習 + 四選一作答',
+      A: AVocab, B: BVocab, C: CVocab },
+    { id: 'listen', title: '聽力測驗中 (Part 3/4)', sub: '音檔播放 + 選項 + 計時',
+      A: AListening, B: BListening, C: CListening },
+    { id: 'read', title: '閱讀測驗中 (Part 7)', sub: '長文章 + 推論題 + 高亮',
+      A: AReading, B: BReading, C: CReading },
+    { id: 'result', title: '模擬考結果', sub: '總分 / 分項表現 / AI 建議',
+      A: AMockResult, B: BMockResult, C: CMockResult },
+    { id: 'mistakes', title: '錯題複習', sub: '錯題卡片 · AI 分析錯誤模式',
+      A: AMistakes, B: BMistakes, C: CMistakes },
+    { id: 'plan', title: '學習計畫', sub: '38 天衝刺 850 · 每日任務 + 里程碑',
+      A: APlan, B: BPlan, C: CPlan },
+    { id: 'profile', title: '個人檔案 / 成就', sub: '等級、徽章、分數趨勢',
+      A: AProfile, B: BProfile, C: CProfile },
+    { id: 'login', title: '登入 / 註冊', sub: '簡潔登入畫面 + 社群登入',
+      A: ALogin, B: BLogin, C: CLogin },
+  ];
+
+  function Intro() {
+    return (
+      <div style={{ width: 1100, padding: '0 60px 24px', fontFamily: '-apple-system, system-ui' }}>
+        <div style={{ display: 'inline-block', padding: '5px 12px', borderRadius: 999,
+          background: '#E89318', color: '#fff', fontSize: 12, fontWeight: 800, letterSpacing: 1, marginBottom: 14 }}>
+          DESIGN EXPLORATION
+        </div>
+        <h1 style={{ fontSize: 44, fontWeight: 800, margin: '0 0 8px', letterSpacing: -1, color: '#2A1F0F',
+          fontFamily: 'Outfit, system-ui' }}>TOEIC Hero · 多益學習 App</h1>
+        <div style={{ fontSize: 16, color: '#6B5A3E', maxWidth: 720, lineHeight: 1.6 }}>
+          為 <b>衝高分 800+ 的進階學生</b> 設計的多益學習 App。內建單字、聽力、閱讀、模擬考、錯題、AI 對話、學習計畫、成就系統。
+          以下展示 9 個關鍵畫面 × 3 種視覺風格 (Amber Warmth / Premium Dark / Candy Pop) 並排比較。
+          每張卡片可拖曳重排或雙擊放大檢視。
+        </div>
+
+        {/* Style legend */}
+        <div style={{ marginTop: 22, display: 'flex', gap: 14 }}>
+          {[
+            { name: 'A · Amber Warmth', desc: '溫潤奶油色 + 琥珀棕 · 高級精品考試感', c1: '#FAF3E0', c2: '#E89318', c3: '#2A1F0F' },
+            { name: 'B · Premium Dark', desc: '深紫黑底 + 霓虹光暈 · 沉浸遊戲 HUD 風', c1: '#0B0A14', c2: '#A78BFA', c3: '#22D3EE' },
+            { name: 'C · Candy Pop', desc: '亮白底 + 皇家紫粉 · 活潑貼紙風 (Duolingo)', c1: '#F3F0FA', c2: '#5B3DF5', c3: '#FF5A87' },
+          ].map((s, i) => (
+            <div key={i} style={{ flex: 1, padding: '14px 16px', borderRadius: 16, background: '#fff', border: '1px solid rgba(0,0,0,0.08)' }}>
+              <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+                {[s.c1, s.c2, s.c3].map((c, j) => <div key={j} style={{ width: 18, height: 18, borderRadius: 6, background: c, border: '1px solid rgba(0,0,0,0.06)' }}/>)}
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: '#2A1F0F', fontFamily: 'Outfit, system-ui' }}>{s.name}</div>
+              <div style={{ fontSize: 12, color: '#6B5A3E', marginTop: 2 }}>{s.desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function App() {
+    const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "showStyles": "all"
+    }/*EDITMODE-END*/;
+    const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+    const showA = t.showStyles === 'all' || t.showStyles === 'A';
+    const showB = t.showStyles === 'all' || t.showStyles === 'B';
+    const showC = t.showStyles === 'all' || t.showStyles === 'C';
+
+    return (
+      <>
+      <DesignCanvas>
+        <DCSection id="_intro" title="" subtitle="" gap={0}>
+          <DCArtboard id="intro" label="Overview" width={1100} height={350}>
+            <Intro/>
+          </DCArtboard>
+        </DCSection>
+
+        {screens.map(({ id, title, sub, A, B, C }) => (
+          <DCSection key={id} id={id} title={title} subtitle={sub}>
+            {showA && <DCArtboard id={`${id}-a`} label="A · Amber Warmth" width={W} height={H}
+              style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+              <Phone><A/></Phone>
+            </DCArtboard>}
+            {showB && <DCArtboard id={`${id}-b`} label="B · Premium Dark" width={W} height={H}
+              style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+              <Phone dark><B/></Phone>
+            </DCArtboard>}
+            {showC && <DCArtboard id={`${id}-c`} label="C · Candy Pop" width={W} height={H}
+              style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+              <Phone><C/></Phone>
+            </DCArtboard>}
+          </DCSection>
+        ))}
+
+        {/* Full mock exam question types — Style A */}
+        <DCSection id="exam" title="完整模擬考題庫" subtitle="36 回 ETS 真題 · 5,234 題分類庫 · Part 1-7 各型 · AI 解析">
+          <DCArtboard id="exam-library" label="題庫列表 (12 回)" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AExamLibrary/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-history" label="考試紀錄 + 趨勢" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AExamHistory/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-intro" label="考試開始" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AMockIntro/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-part1" label="Part 1 · 照片描述" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart1/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-part2" label="Part 2 · 應答問題" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart2/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-part5" label="Part 5 · 句子填空" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart5/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-part6" label="Part 6 · 段落填空" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart6/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-part7" label="Part 7 · 雙篇文章" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart7Double/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-explain" label="AI 詳解" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AExplanation/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p3vis" label="Part 3 · 看圖題" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart3WithVisual/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p4" label="Part 4 · 短講" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart4Talk/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p5tense" label="Part 5 · 動詞時態" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart5VerbTense/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p5vocab" label="Part 5 · 商務詞彙" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart5Vocab/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p7single" label="Part 7 · 廣告單篇" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart7Single/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p7triple" label="Part 7 · 三篇含圖表" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart7Triple/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-sheet" label="答題卡 (200 題總覽)" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AAnswerSheet/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-bank" label="題目分類庫 (5,234 題)" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AQuestionBank/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p1b" label="Part 1 · 戶外岶回" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart1Outdoor/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p2neg" label="Part 2 · 否定問句" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart2Negative/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p5conn" label="Part 5 · 連接詞" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart5Connective/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p5pass" label="Part 5 · 被動語態" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart5Passive/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p7chat" label="Part 7 · 訊息對話" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart7Chat/></Phone>
+          </DCArtboard>
+          <DCArtboard id="exam-p7notice" label="Part 7 · 告示" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APart7Notice/></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* Post-exam review / answer explanation */}
+        <DCSection id="review" title="考後檢討 · 對症下藥" subtitle="逐字稿 / 選項排除 / 能力細項診斷 / 個人化 4 週改善處方箋">
+          <DCArtboard id="review-overview" label="全卷檢討總覽" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AReviewOverview/></Phone>
+          </DCArtboard>
+          <DCArtboard id="review-listen" label="聽力 · 逐字稿詳解" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AReviewListening/></Phone>
+          </DCArtboard>
+          <DCArtboard id="review-reading" label="閱讀 · 推論題詳解" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AReviewReading/></Phone>
+          </DCArtboard>
+          <DCArtboard id="review-cloze" label="Part 6 · 填空詳解" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AReviewCloze/></Phone>
+          </DCArtboard>
+          <DCArtboard id="review-grammar" label="Part 5 · 介系詞詳解" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AExplanation/></Phone>
+          </DCArtboard>
+          <DCArtboard id="review-deepdive" label="單題深度分析" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AQuestionDeepDive/></Phone>
+          </DCArtboard>
+          <DCArtboard id="review-skills" label="能力細項診斷 (16 項)" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><ASkillDiagnostic/></Phone>
+          </DCArtboard>
+          <DCArtboard id="review-rx" label="個人化處方箋 (4 週計畫)" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><APrescription/></Phone>
+          </DCArtboard>
+          <DCArtboard id="theme-settings" label="設定 · 主題切換 (App 內 UI)" width={W} height={H}
+            style={{ borderRadius: 48, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <Phone><AThemeSettings/></Phone>
+          </DCArtboard>
+        </DCSection>
+
+        {/* Android variants — Style A dashboard wrapped in Material 3 frame */}
+        <DCSection id="android" title="Android 版本範例" subtitle="Style A (Amber Warmth) · Material 3 框架">
+          <DCArtboard id="android-dash" label="Android · 首頁" width={412} height={892}
+            style={{ borderRadius: 22, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <AndroidPhone><ADashboard/></AndroidPhone>
+          </DCArtboard>
+          <DCArtboard id="android-listen" label="Android · 聽力" width={412} height={892}
+            style={{ borderRadius: 22, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <AndroidPhone><AListening/></AndroidPhone>
+          </DCArtboard>
+          <DCArtboard id="android-result" label="Android · 模擬考結果" width={412} height={892}
+            style={{ borderRadius: 22, background: 'transparent', boxShadow: 'none', overflow: 'visible' }}>
+            <AndroidPhone><AMockResult/></AndroidPhone>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+      <TweaksPanel title="設計預覽設定">
+        <TweakSection label="規格比較"/>
+        <TweakRadio label="顯示風格" value={t.showStyles}
+          options={[
+            { value: 'all', label: '全部 (3 列)' },
+            { value: 'A', label: 'A · Amber' },
+            { value: 'B', label: 'B · Dark' },
+            { value: 'C', label: 'C · Candy' },
+          ]}
+          onChange={(v) => setTweak('showStyles', v)}/>
+        <div style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(232,147,24,0.1)',
+          fontSize: 11, color: '#92400E', lineHeight: 1.5, marginTop: 6 }}>
+          💡 選單一風格專注看該版本，考後檢討部分不受影響 (只有 A 版)。使用者並不是透過這個面板切換主題，而是透過「設定 · 主題」畫面。
+        </div>
+      </TweaksPanel>
+      </>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
